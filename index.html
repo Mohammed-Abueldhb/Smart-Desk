@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Desk — AI Student Monitoring System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-text">Smart Desk</div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#home" class="nav-logo">
+    <div class="nav-logo-box">🤖</div>
+    Smart Desk
+  </a>
+  <ul class="nav-links">
+    <li><a href="#home">Home</a></li>
+    <li><a href="#project">Project</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#about">Team</a></li>
+    <li><a href="#future">Roadmap</a></li>
+    <li class="nav-cta-wrap"><a href="smart_desk_dashboard.html" class="nav-cta" target="_blank">📊 Dashboard</a></li>
+  </ul>
+  <button class="hamburger" id="hamburger" aria-label="Menu"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#home"    onclick="closeMobile()">Home</a>
+  <a href="#project" onclick="closeMobile()">Project</a>
+  <a href="#features" onclick="closeMobile()">Features</a>
+  <a href="#about"   onclick="closeMobile()">Team</a>
+  <a href="#future"  onclick="closeMobile()">Roadmap</a>
+  <a href="smart_desk_dashboard.html" target="_blank">📊 Dashboard</a>
+</div>
+
+<!-- HERO -->
+<section id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-particles" id="particles"></div>
+  <div class="hero-grid">
+    <div class="hero-text">
+      <div class="hero-badge"><div class="badge-dot"></div>AI-Powered Student Monitoring</div>
+      <h1 class="hero-title">
+        Monitor Focus.<br>
+        <span class="grad">Boost Learning.</span><br>
+        Smart Desk.
+      </h1>
+      <p class="hero-desc">
+        An intelligent desk system that uses computer vision, eye tracking, and real-time analytics
+        to help students maintain focus and build better study habits.
+      </p>
+      <div class="hero-btns">
+        <a href="#project" class="btn-p"><i class="fas fa-play"></i> See How It Works</a>
+        <a href="smart_desk_dashboard.html" target="_blank" class="btn-s"><i class="fas fa-chart-line"></i> Open Dashboard</a>
+      </div>
+    </div>
+    <div class="hero-robot">
+      <div>
+        <canvas id="robot-canvas"></canvas>
+        <p class="robot-label">Smart Desk · Interactive 3D</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div id="stats">
+  <div class="stats-inner">
+    <div class="stats-grid">
+      <div class="stat-card fade-up">
+        <div class="stat-num" data-target="95">0<span>%</span></div>
+        <div class="stat-label">Detection Accuracy</div>
+      </div>
+      <div class="stat-card fade-up">
+        <div class="stat-num" data-target="5">0</div>
+        <div class="stat-label">Detection Modes</div>
+      </div>
+      <div class="stat-card fade-up">
+        <div class="stat-num" data-target="3">0</div>
+        <div class="stat-label">AI Models Used</div>
+      </div>
+      <div class="stat-card fade-up">
+        <div class="stat-num" data-target="24">0<span>/7</span></div>
+        <div class="stat-label">Real-Time Monitoring</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT IDEA -->
+<section id="project">
+  <div class="section-wrap project-grid">
+    <div>
+      <div class="section-tag">The System</div>
+      <h2 class="section-title">How Smart Desk Works</h2>
+      <p class="section-desc">
+        Smart Desk combines a camera, AI models, and an Arduino-controlled LED system
+        to monitor student attention in real time — logging every session for later review.
+      </p>
+      <ul class="project-points">
+        <li class="fade-up">
+          <div class="p-icon">👁️</div>
+          <div class="p-text">
+            <h4>Eye Tracking (MediaPipe)</h4>
+            <p>Calculates the Eye Aspect Ratio (EAR) every frame. Eyes closed below threshold triggers a drowsiness alert after 3 seconds.</p>
+          </div>
+        </li>
+        <li class="fade-up">
+          <div class="p-icon">🧭</div>
+          <div class="p-text">
+            <h4>Head Pose Analysis</h4>
+            <p>Measures yaw angle from 478 face landmarks. Turning beyond 30° for 10+ seconds signals distraction.</p>
+          </div>
+        </li>
+        <li class="fade-up">
+          <div class="p-icon">📱</div>
+          <div class="p-text">
+            <h4>Phone Detection (YOLOv8)</h4>
+            <p>Runs YOLOv8 object detection every 0.8 s to spot phones. Instant alert sent to Arduino on detection.</p>
+          </div>
+        </li>
+        <li class="fade-up">
+          <div class="p-icon">💡</div>
+          <div class="p-text">
+            <h4>Arduino LED Feedback</h4>
+            <p>Single-byte serial commands (S/D/P/A/Z) trigger colored LED patterns on the desk in real time.</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <div class="project-visual fade-up">
+      <div class="project-screen">
+        <div class="screen-bar">
+          <div class="sdot" style="background:#ff5f5a"></div>
+          <div class="sdot" style="background:#ffbd2e"></div>
+          <div class="sdot" style="background:#27c93f"></div>
+          <span style="font-size:12px;color:var(--text2);margin-left:8px">smart_desk_detector.py</span>
+        </div>
+        <div class="screen-body">
+          <div class="s-row">
+            <div class="s-dot g"></div>
+            <span class="s-label">Current State</span>
+            <span class="s-val" style="color:#00ff88">STUDYING</span>
+          </div>
+          <div class="s-row">
+            <div class="s-dot g"></div>
+            <span class="s-label">Eye Openness (EAR)</span>
+            <span class="s-val">0.31</span>
+          </div>
+          <div class="s-row">
+            <div class="s-dot a"></div>
+            <span class="s-label">Head Yaw</span>
+            <span class="s-val" style="color:#ffbb00">24.5°</span>
+          </div>
+          <div class="s-row">
+            <div class="s-dot g"></div>
+            <span class="s-label">Phone Detected</span>
+            <span class="s-val">No</span>
+          </div>
+          <div class="s-row">
+            <div class="s-dot g"></div>
+            <span class="s-label">Face Visible</span>
+            <span class="s-val">Yes</span>
+          </div>
+          <div class="s-row">
+            <div class="s-dot g"></div>
+            <span class="s-label">Arduino → LED</span>
+            <span class="s-val" style="color:#00ff88">S → Green</span>
+          </div>
+          <div class="s-row">
+            <div class="s-dot g"></div>
+            <span class="s-label">Session Log</span>
+            <span class="s-val">session_log.csv ✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-wrap">
+    <div class="section-tag">Capabilities</div>
+    <h2 class="section-title">Everything You Need to Stay on Track</h2>
+    <p class="section-desc">Six intelligent detection and feedback systems work together to keep students focused and educators informed.</p>
+    <div class="features-grid">
+      <div class="feat-card fade-up">
+        <div class="feat-icon">😴</div>
+        <h3>Drowsiness Detection</h3>
+        <p>Real-time Eye Aspect Ratio (EAR) measurement using 12 facial landmarks detects closed eyes and alerts before sleep takes hold.</p>
+      </div>
+      <div class="feat-card fade-up">
+        <div class="feat-icon">🔄</div>
+        <h3>Distraction Tracking</h3>
+        <p>Head yaw angle is measured every frame. Sustained head turns beyond 30° trigger a distraction state with configurable delay.</p>
+      </div>
+      <div class="feat-card fade-up">
+        <div class="feat-icon">📱</div>
+        <h3>Phone Use Detection</h3>
+        <p>YOLOv8 scans the camera feed every 0.8 s to detect smartphones, triggering instant alerts when a phone is spotted.</p>
+      </div>
+      <div class="feat-card fade-up">
+        <div class="feat-icon">🚶</div>
+        <h3>Absence Detection</h3>
+        <p>When no face is detected for over 4 seconds the system marks the student as absent and logs the duration automatically.</p>
+      </div>
+      <div class="feat-card fade-up">
+        <div class="feat-icon">💡</div>
+        <h3>Smart LED Feedback</h3>
+        <p>Arduino receives single-byte serial commands and lights up colored LEDs in real time — green for focus, red for alerts.</p>
+      </div>
+      <div class="feat-card fade-up">
+        <div class="feat-icon">📊</div>
+        <h3>Session Analytics</h3>
+        <p>Every state change is logged to CSV with timestamp and duration. The dashboard visualizes focus score, deep work blocks, and more.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="future">
+  <div class="section-wrap">
+    <div class="section-tag">Roadmap</div>
+    <h2 class="section-title">What's Coming Next</h2>
+    <p class="section-desc">The Smart Desk platform is actively evolving. Here are the features planned for future releases.</p>
+    <div class="future-grid">
+      <div class="f-item fade-up"><div class="f-num">01</div><div class="f-text"><h4>Emotion Recognition</h4><p>Detect stress, boredom, or confusion via facial expression analysis.</p></div></div>
+      <div class="f-item fade-up"><div class="f-num">02</div><div class="f-text"><h4>Mobile Companion App</h4><p>Real-time notifications and session summaries sent to student's phone.</p></div></div>
+      <div class="f-item fade-up"><div class="f-num">03</div><div class="f-text"><h4>Multi-Student Monitoring</h4><p>Scale to monitor entire classrooms using a multi-camera setup.</p></div></div>
+      <div class="f-item fade-up"><div class="f-num">04</div><div class="f-text"><h4>Adaptive Lighting</h4><p>Auto-adjust desk lamp brightness based on time of day and detected fatigue.</p></div></div>
+      <div class="f-item fade-up"><div class="f-num">05</div><div class="f-text"><h4>Study Recommendations</h4><p>AI-generated personalized Pomodoro schedules based on historical sessions.</p></div></div>
+      <div class="f-item fade-up"><div class="f-num">06</div><div class="f-text"><h4>Cloud Sync & Reports</h4><p>Weekly PDF reports sent to supervisors with trend analysis and insights.</p></div></div>
+      <div class="f-item fade-up"><div class="f-num">07</div><div class="f-text"><h4>Posture Detection</h4><p>Detect slouching or poor posture using body keypoint estimation.</p></div></div>
+      <div class="f-item fade-up"><div class="f-num">08</div><div class="f-text"><h4>Voice Assistant Integration</h4><p>Gentle audio nudges when drowsiness or long distraction is detected.</p></div></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- TEAM -->
+<section id="about">
+  <div class="section-wrap team-section-inner">
+    <div class="section-tag">About</div>
+    <h2 class="section-title">Meet the Team</h2>
+    <p class="section-desc">Built by a dedicated graduation project team at the Faculty of Engineering.</p>
+
+    <div class="sup-label">Supervisors</div>
+    <div class="sup-row">
+      <div class="sup-card fade-up">
+        <div class="avatar av-sup">NS</div>
+        <div class="m-name">Dr. Nesma</div>
+        <div class="m-role">Academic Supervisor</div>
+        <div class="m-badge">Supervisor</div>
+      </div>
+      <div class="sup-card fade-up">
+        <div class="avatar av-sup">MY</div>
+        <div class="m-name">Eng. Maya</div>
+        <div class="m-role">Technical Supervisor</div>
+        <div class="m-badge">Supervisor</div>
+      </div>
+    </div>
+
+    <div class="sup-label">Team Members</div>
+    <div class="team-grid">
+      <div class="team-card fade-up">
+        <div class="avatar av-leader" style="width:58px;height:58px;font-size:20px;margin:0 auto 12px">AE</div>
+        <div class="m-name">Alaa Elgamal</div>
+        <div class="m-role">Team Leader</div>
+        <div class="m-badge">Leader</div>
+      </div>
+      <div class="team-card fade-up">
+        <div class="avatar av-mem" style="width:58px;height:58px;font-size:20px;margin:0 auto 12px">MA</div>
+        <div class="m-name">Mohammed Abueldhb</div>
+        <div class="m-role">Team Member</div>
+      </div>
+      <div class="team-card fade-up">
+        <div class="avatar av-mem" style="width:58px;height:58px;font-size:20px;margin:0 auto 12px">ME</div>
+        <div class="m-name">Menna Elsaka</div>
+        <div class="m-role">Team Member</div>
+      </div>
+      <div class="team-card fade-up">
+        <div class="avatar av-mem" style="width:58px;height:58px;font-size:20px;margin:0 auto 12px">MA</div>
+        <div class="m-name">Marry Alaa</div>
+        <div class="m-role">Team Member</div>
+      </div>
+      <div class="team-card fade-up">
+        <div class="avatar av-mem" style="width:58px;height:58px;font-size:20px;margin:0 auto 12px">HM</div>
+        <div class="m-name">Hemly Mohammed</div>
+        <div class="m-role">Team Member</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-logo">
+    <div class="nav-logo-box" style="width:28px;height:28px;font-size:14px">🤖</div>
+    Smart Desk
+  </div>
+  <div class="f-links">
+    <a href="#home">Home</a>
+    <a href="#project">Project</a>
+    <a href="#features">Features</a>
+    <a href="#about">Team</a>
+    <a href="smart_desk_dashboard.html" target="_blank">Dashboard</a>
+  </div>
+  <div class="f-copy">© 2025 Smart Desk Project · Faculty of Computer Science & AI</div>
+</footer>
+
+<!-- THREE.JS -->
+<script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+<script src="index.js"></script>
+</body>
+</html>

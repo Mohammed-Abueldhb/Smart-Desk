@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Smart Desk — Live Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:    #05050f;
+  --bg2:   #0b0b1e;
+  --bg3:   #111128;
+  --c1:    #00d4ff;
+  --c2:    #7c5cbf;
+  --cg:    #00ff88;
+  --ca:    #ffbb00;
+  --cr:    #ff4444;
+  --cb:    #4d8eff;
+  --cp:    #bb88ff;
+  --text:  #e4e4f0;
+  --text2: #8080a0;
+  --border: rgba(255,255,255,0.07);
+  --card:  rgba(255,255,255,0.035);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;line-height:1.5;
+}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--c2);border-radius:3px}
+
+/* ── NAV ── */
+.top-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 5%;
+  background:rgba(5,5,15,0.88);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+}
+.nav-logo{
+  display:flex;align-items:center;gap:9px;
+  font-size:16px;font-weight:700;color:var(--text);text-decoration:none;
+}
+.nav-box{
+  width:31px;height:31px;border-radius:7px;
+  background:linear-gradient(135deg,var(--c1),var(--c2));
+  display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;
+}
+.nav-right{display:flex;align-items:center;gap:10px}
+.nav-back{
+  padding:6px 13px;border:1px solid var(--border);border-radius:7px;
+  color:var(--text2);text-decoration:none;font-size:12px;font-weight:500;
+  transition:all 0.2s;
+}
+.nav-back:hover{border-color:var(--c1);color:var(--c1)}
+#nav-status{font-size:12px;color:var(--text2)}
+
+/* ── MAIN ── */
+.main{padding:22px 5%;max-width:1380px;margin:0 auto}
+
+/* ── HEADER ── */
+.dash-hdr{margin-bottom:18px}
+.dash-title{font-size:20px;font-weight:700;margin-bottom:3px}
+.dash-sub{font-size:13px;color:var(--text2);font-family:monospace}
+
+/* ── STATUS ROW ── */
+.status-row{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.sbadge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 13px;border-radius:20px;border:1px solid;
+  font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+}
+.sbadge.live  {background:rgba(0,255,136,0.08);border-color:rgba(0,255,136,0.3);color:var(--cg)}
+.sbadge.demo  {background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.25);color:var(--c1)}
+.sbadge.file  {background:rgba(124,92,191,0.1);border-color:rgba(124,92,191,0.3);color:var(--cp)}
+.sbadge.paused{background:rgba(255,187,0,0.08);border-color:rgba(255,187,0,0.25);color:var(--ca)}
+.sdot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.sdot.pulse{animation:dpulse 1.4s infinite}
+@keyframes dpulse{
+  0%,100%{opacity:1;box-shadow:0 0 0 0 currentColor}
+  50%{opacity:0.5;box-shadow:0 0 0 5px transparent}
+}
+.status-detail{font-size:12px;color:var(--text2)}
+
+/* ── LIVE PANEL ── */
+.live-panel{
+  display:none;
+  background:var(--bg2);
+  --lp-col: #00ff88;
+  border:2px solid var(--lp-col);
+  border-radius:14px;padding:18px 22px;
+  margin-bottom:18px;
+  align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:16px;
+  position:relative;overflow:hidden;
+  transition:border-color 0.5s ease, box-shadow 0.5s ease;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--lp-col) 18%, transparent);
+}
+.live-panel::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--lp-col);
+  transition:background 0.5s ease;
+}
+.live-panel.show{display:flex}
+.lp-state-lbl{font-size:10px;color:var(--text2);font-weight:600;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.lp-state-val{font-size:30px;font-weight:800;transition:color 0.4s}
+.lp-metrics{display:flex;gap:28px;flex-wrap:wrap}
+.lp-metric{text-align:center}
+.lp-mval{font-size:22px;font-weight:700;font-family:monospace;color:var(--text)}
+.lp-mlbl{font-size:10px;color:var(--text2);margin-top:3px;letter-spacing:1.5px;text-transform:uppercase}
+
+/* ── ALERT BANNER ── */
+.alert-banner{
+  display:none;
+  background:rgba(255,68,68,0.07);border:1px solid rgba(255,68,68,0.25);
+  border-radius:12px;padding:13px 16px;margin-bottom:18px;
+  align-items:center;gap:12px;
+}
+.alert-banner.show{display:flex}
+.alert-icon{font-size:18px;flex-shrink:0}
+.alert-title{color:#ff8888;font-size:13px;font-weight:600}
+.alert-txt{color:#ffaaaa;font-size:12px;margin-top:2px}
+
+/* ── CONTROLS ── */
+.controls{display:flex;gap:9px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+.btn{
+  padding:8px 16px;border-radius:8px;border:none;
+  font-size:13px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+  transition:all 0.2s;font-family:inherit;white-space:nowrap;
+}
+.btn-grad{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff}
+.btn-grad:hover{opacity:0.85;transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,212,255,0.22)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--c1);color:var(--c1);background:rgba(0,212,255,0.04)}
+.btn-green{background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.28);color:var(--cg)}
+.btn-green:hover{background:rgba(0,255,136,0.18)}
+.btn-red{background:rgba(255,68,68,0.1);border:1px solid rgba(255,68,68,0.28);color:var(--cr)}
+.btn-red:hover{background:rgba(255,68,68,0.18)}
+.btn:disabled{opacity:0.35;cursor:not-allowed;pointer-events:none}
+.live-note{font-size:12px;color:var(--text2);align-self:center}
+
+/* ── AUTO-CONNECT INDICATOR ── */
+.auto-wrap{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 14px;
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  font-size:12px;color:var(--text2);
+}
+.auto-dot{width:8px;height:8px;border-radius:50%;background:var(--text2);flex-shrink:0;
+  transition:background 0.3s,box-shadow 0.3s}
+.auto-dot.searching {background:var(--ca);animation:dpulse 1.8s infinite}
+.auto-dot.connected {background:var(--cg);animation:dpulse 1.4s infinite}
+.auto-dot.disconnected{background:var(--cr)}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{
+  background:var(--card);border:1.5px dashed rgba(255,255,255,0.1);
+  border-radius:14px;padding:40px;text-align:center;cursor:pointer;
+  transition:all 0.2s;margin-bottom:18px;
+}
+.upload-zone:hover{border-color:var(--c1);background:rgba(0,212,255,0.04)}
+.upload-zone .uz-icon{opacity:0.3;margin-bottom:10px}
+.upload-zone p{color:var(--text2);font-size:14px}
+.upload-zone p strong{color:var(--text)}
+.upload-zone .uz-sub{font-size:12px;margin-top:6px;color:var(--text2);opacity:0.7}
+
+/* ── STAT CARDS ── */
+.stat-grid{
+  display:grid;grid-template-columns:repeat(6,1fr);
+  gap:12px;margin-bottom:18px;
+}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:16px 14px;
+  transition:border-color 0.2s;
+}
+.stat-card:hover{border-color:rgba(255,255,255,0.14)}
+.stat-lbl{font-size:10px;color:var(--text2);margin-bottom:7px;text-transform:uppercase;letter-spacing:0.8px;font-weight:600}
+.stat-val{font-size:22px;font-weight:700;font-family:monospace}
+.cv-grad{
+  background:linear-gradient(135deg,var(--c1),var(--c2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.cv-g{color:var(--cg)} .cv-a{color:var(--ca)} .cv-r{color:var(--cr)}
+.cv-b{color:var(--cb)} .cv-p{color:var(--cp)}
+
+/* ── ANALYSIS ── */
+.analysis-wrap{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:20px;margin-bottom:18px;
+}
+.sec-h{font-size:14px;font-weight:600;margin-bottom:16px;color:var(--text)}
+.cond-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.cond-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px}
+.cond-ttl{font-size:11px;color:var(--text2);margin-bottom:6px;font-weight:500}
+.cond-st{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 9px;border-radius:10px;font-size:10px;font-weight:700;
+  letter-spacing:0.5px;margin-bottom:5px;border:1px solid;
+}
+.cs-good{background:rgba(0,255,136,0.1);color:var(--cg);border-color:rgba(0,255,136,0.2)}
+.cs-warn{background:rgba(255,187,0,0.1);color:var(--ca);border-color:rgba(255,187,0,0.2)}
+.cs-bad {background:rgba(255,68,68,0.1);color:var(--cr);border-color:rgba(255,68,68,0.2)}
+.cond-val{font-size:22px;font-weight:700;color:var(--text);font-family:monospace}
+.cond-desc{font-size:11px;color:var(--text2);margin-top:4px;line-height:1.5}
+
+/* ── INSIGHTS ── */
+.insights{
+  background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.15);
+  border-radius:10px;padding:14px;margin-top:14px;
+}
+.insights h4{color:var(--c1);font-size:13px;margin-bottom:8px}
+.insights ul{padding-left:16px}
+.insights li{color:var(--text2);font-size:12px;margin-bottom:4px;line-height:1.55}
+
+/* ── CHARTS ── */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.chart-card h2{font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text)}
+
+/* ── TIMELINE ── */
+.tl-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px}
+.tl-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12px}
+.tl-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.tl-name{min-width:88px;color:var(--text2)}
+.tl-bg{flex:1;background:rgba(255,255,255,0.05);border-radius:5px;height:8px;overflow:hidden}
+.tl-bar{height:100%;border-radius:5px;transition:width 0.5s ease}
+.tl-pct{min-width:40px;text-align:right;font-weight:600;font-size:11px;font-family:monospace}
+.tl-dur{min-width:52px;text-align:right;color:var(--text2);font-size:11px;font-family:monospace}
+
+/* ── BAR CHART FULL WIDTH ── */
+.chart-full{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px}
+.chart-full h2{font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){.stat-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .charts-row{grid-template-columns:1fr}
+  .cond-grid{grid-template-columns:1fr 1fr}
+  .main{padding:14px 4%}
+}
+@media(max-width:480px){.cond-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="top-nav">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-box">📊</div>
+    Smart Desk Dashboard
+  </a>
+  <div class="nav-right">
+    <span id="nav-status"></span>
+    <a href="index.html" class="nav-back">← Home</a>
+  </div>
+</nav>
+
+<div class="main">
+
+  <!-- HEADER -->
+  <div class="dash-hdr">
+    <div class="dash-title">Student Progress Dashboard</div>
+    <div class="dash-sub" id="session-info">Run <strong>python smart_desk_detector_fixed.py</strong> then open http://localhost:8000/dashboard</div>
+  </div>
+
+  <!-- STATUS ROW -->
+  <div class="status-row">
+    <div class="sbadge demo" id="status-badge">
+      <div class="sdot"></div>
+      <span id="status-text">DEMO</span>
+    </div>
+    <span class="status-detail" id="status-detail"></span>
+  </div>
+
+  <!-- ALERT BANNER -->
+  <div class="alert-banner" id="alert-banner">
+    <div class="alert-icon">⚠️</div>
+    <div>
+      <div class="alert-title">Attention Issues Detected</div>
+      <div class="alert-txt" id="alert-txt"></div>
+    </div>
+  </div>
+
+  <!-- LIVE PANEL -->
+  <div class="live-panel" id="live-panel">
+    <div>
+      <div class="lp-state-lbl">Current State</div>
+      <div class="lp-state-val" id="lp-state">—</div>
+    </div>
+    <div class="lp-metrics">
+      <div class="lp-metric">
+        <div class="lp-mval" id="lp-ear">—</div>
+        <div class="lp-mlbl">Eye (EAR)</div>
+      </div>
+      <div class="lp-metric">
+        <div class="lp-mval" id="lp-yaw">—</div>
+        <div class="lp-mlbl">Head Yaw</div>
+      </div>
+      <div class="lp-metric">
+        <div class="lp-mval" id="lp-rows">—</div>
+        <div class="lp-mlbl">Log Rows</div>
+      </div>
+      <div class="lp-metric">
+        <div class="lp-mval" id="lp-dur">—</div>
+        <div class="lp-mlbl">Session</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="auto-wrap" id="auto-wrap">
+      <div class="auto-dot searching" id="auto-dot"></div>
+      <span id="auto-label">Connecting to Python script…</span>
+    </div>
+    <button class="btn btn-outline" onclick="document.getElementById('file-input').click()">
+      📂 Upload CSV
+    </button>
+    <button class="btn btn-green" id="live-btn" onclick="startLiveWatch()">
+      🔴 Watch Live
+    </button>
+    <button class="btn btn-red" id="stop-btn" onclick="stopLiveWatch()" style="display:none">
+      ⏹ Stop Live
+    </button>
+    <span class="live-note" id="live-note"></span>
+    <input type="file" id="file-input" accept=".csv" style="display:none"/>
+  </div>
+
+  <!-- UPLOAD ZONE -->
+  <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <div class="uz-icon">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </div>
+    <p><strong>Click to upload</strong> or drag session_log.csv here</p>
+    <p class="uz-sub">Or use <strong>Watch Live</strong> to auto-refresh while the Python script is running</p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" style="display:none">
+
+    <!-- STATS -->
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-lbl">Session Duration</div><div class="stat-val cv-grad" id="stat-total">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Focus Time</div><div class="stat-val cv-g" id="stat-studying">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Distracted</div><div class="stat-val cv-a" id="stat-distracted">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Phone Use</div><div class="stat-val cv-r" id="stat-phone">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Absent</div><div class="stat-val cv-b" id="stat-absent">—</div></div>
+      <div class="stat-card"><div class="stat-lbl">Drowsy Alerts</div><div class="stat-val cv-p" id="stat-drowsy">—</div></div>
+    </div>
+
+    <!-- ANALYSIS -->
+    <div class="analysis-wrap">
+      <div class="sec-h">📊 Analysis &amp; Conditions</div>
+      <div class="cond-grid">
+        <div class="cond-card">
+          <div class="cond-ttl">🎯 Focus Score</div>
+          <div class="cond-st" id="cs-focus">—</div>
+          <div class="cond-val" id="cv-focus">—</div>
+          <div class="cond-desc">% of time actively studying vs total session</div>
+        </div>
+        <div class="cond-card">
+          <div class="cond-ttl">⚡ Productivity</div>
+          <div class="cond-st" id="cs-prod">—</div>
+          <div class="cond-val" id="cv-prod">—</div>
+          <div class="cond-desc">Study time minus phone and absence penalties</div>
+        </div>
+        <div class="cond-card">
+          <div class="cond-ttl">📱 Phone Dependency</div>
+          <div class="cond-st" id="cs-phone">—</div>
+          <div class="cond-val" id="cv-phone">—</div>
+          <div class="cond-desc">Phone interruptions per hour</div>
+        </div>
+        <div class="cond-card">
+          <div class="cond-ttl">😴 Drowsiness Risk</div>
+          <div class="cond-st" id="cs-drowsy">—</div>
+          <div class="cond-val" id="cv-drowsy">—</div>
+          <div class="cond-desc">Total drowsy events logged</div>
+        </div>
+        <div class="cond-card">
+          <div class="cond-ttl">🔄 Context Switching</div>
+          <div class="cond-st" id="cs-switch">—</div>
+          <div class="cond-val" id="cv-switch">—</div>
+          <div class="cond-desc">Avg time between state changes (higher = better)</div>
+        </div>
+        <div class="cond-card">
+          <div class="cond-ttl">⏱️ Deep Work Blocks</div>
+          <div class="cond-st" id="cs-deep">—</div>
+          <div class="cond-val" id="cv-deep">—</div>
+          <div class="cond-desc">Uninterrupted 20+ min study periods</div>
+        </div>
+      </div>
+      <div class="insights">
+        <h4>💡 Personalized Recommendations</h4>
+        <ul id="insights-list"></ul>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <h2>Time Distribution</h2>
+        <canvas id="pie-chart" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <h2>Focus Timeline</h2>
+        <canvas id="line-chart" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- TIMELINE BARS -->
+    <div class="tl-wrap">
+      <div class="sec-h">State Breakdown</div>
+      <div id="tl-rows"></div>
+    </div>
+
+    <!-- BAR CHART -->
+    <div class="chart-full">
+      <h2>Alert Frequency (5-minute windows)</h2>
+      <canvas id="bar-chart" height="130"></canvas>
+    </div>
+
+  </div><!-- /dashboard -->
+</div><!-- /main -->
+
+<script>
+/* ══ CHART.JS DARK GLOBALS ══ */
+Chart.defaults.color = '#8080a0';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+
+/* ══ STATE CONFIG ══ */
+const STATE_COLORS = {
+  studying:   '#00ff88',
+  distracted: '#ffbb00',
+  phone_use:  '#ff4444',
+  absent:     '#4d8eff',
+  drowsy:     '#bb88ff',
+};
+const STATE_LABELS = {
+  studying:   'Studying',
+  distracted: 'Distracted',
+  phone_use:  'Phone Use',
+  absent:     'Absent',
+  drowsy:     'Drowsy',
+};
+
+/* ══ CHART INSTANCE POOL ══ */
+let charts = {};
+function destroyCharts() {
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch(_){} });
+  charts = {};
+}
+
+/* ══ CSV PARSER
+   Handles Python output: time, state, dur_sec, ear, yaw
+   Maps Python's "phone" → "phone_use" so all downstream logic is consistent
+══ */
+function parseCSV(text) {
+  const REMAP = { phone: 'phone_use' };
+  const lines = text.trim().split(/\r?\n/);
+  const rows  = [];
+  for (let i = 1; i < lines.length; i++) {
+    const p = lines[i].split(',');
+    if (p.length < 3) continue;
+    const raw = p[1].trim();
+    const ts  = new Date(p[0].trim());
+    if (isNaN(ts.getTime())) continue;         // skip bad timestamp
+    const dur = parseFloat(p[2]);
+    if (isNaN(dur) || dur < 0) continue;       // skip incomplete last line
+    if (!STATE_COLORS[REMAP[raw] || raw]) continue; // skip unknown states
+    rows.push({
+      timestamp: ts,
+      state:     REMAP[raw] || raw,
+      duration:  dur,
+      ear:       p.length > 3 ? (parseFloat(p[3]) || 0) : 0,
+      yaw:       p.length > 4 ? (parseFloat(p[4]) || 0) : 0,
+    });
+  }
+  return rows;
+}
+
+/* ══ FORMAT SECONDS ══ */
+function fmtT(sec) {
+  if (!sec || sec < 0) return '0s';
+  if (sec < 60)   return Math.round(sec) + 's';
+  if (sec < 3600) return Math.floor(sec/60) + 'm ' + Math.round(sec%60) + 's';
+  return Math.floor(sec/3600) + 'h ' + Math.floor((sec%3600)/60) + 'm';
+}
+
+/* ══ ANALYSE ══ */
+function analyse(rows) {
+  const tot = { studying:0, distracted:0, phone_use:0, absent:0, drowsy:0 };
+  let changes=0, deepBlocks=0, studyRun=0, drowsyEvts=0;
+
+  rows.forEach((r, i) => {
+    if (tot[r.state] !== undefined) tot[r.state] += r.duration;
+    if (i > 0 && r.state !== rows[i-1].state) changes++;
+    if (r.state === 'studying') {
+      studyRun += r.duration;
+      if (studyRun >= 1200 && (i === rows.length-1 || rows[i+1]?.state !== 'studying')) {
+        deepBlocks++; studyRun = 0;
+      }
+    } else { studyRun = 0; }
+    if (r.state === 'drowsy') drowsyEvts++;
+  });
+
+  const total   = Object.values(tot).reduce((a,b)=>a+b, 0);
+  const hrs     = total / 3600;
+  const focus   = total > 0 ? tot.studying / total * 100 : 0;
+  const prod    = total > 0 ? (tot.studying - tot.phone_use*2 - tot.absent) / total * 100 : 0;
+  const phoneHz = hrs > 0 ? tot.phone_use / hrs : 0;
+  const avgSw   = changes > 0 ? total / changes : total;
+  return { tot, total, hrs, focus, prod, phoneHz, avgSw, deepBlocks, drowsyEvts, changes };
+}
+
+/* ══ CONDITION STATUS ══ */
+function condStatus(val, type) {
+  const T = { focus:{g:70,w:50}, prod:{g:60,w:40}, phone:{g:5,w:15},
+              drowsy:{g:0,w:1}, switch:{g:300,w:120}, deep:{g:2,w:1} };
+  const c = T[type];
+  const inv = type === 'phone' || type === 'drowsy';
+  if (inv) {
+    if (val <= c.g) return {cls:'cs-good',lbl:'GOOD'};
+    if (val <= c.w) return {cls:'cs-warn',lbl:'FAIR'};
+    return {cls:'cs-bad',lbl:'POOR'};
+  } else {
+    if (val >= c.g) return {cls:'cs-good',lbl:'GOOD'};
+    if (val >= c.w) return {cls:'cs-warn',lbl:'FAIR'};
+    return {cls:'cs-bad',lbl:'POOR'};
+  }
+}
+
+function setCond(stId, valId, val, type, fmt) {
+  const s = condStatus(val, type);
+  const se = document.getElementById(stId);
+  se.className = 'cond-st ' + s.cls;
+  se.textContent = s.lbl;
+  document.getElementById(valId).textContent = fmt(val);
+}
+
+/* ══ INSIGHTS ══ */
+function insights(a) {
+  const ins = [];
+  if (a.focus   < 50) ins.push('Focus below 50%. Try Pomodoro: 25 min study, 5 min break.');
+  if (a.phoneHz > 10) ins.push('High phone use. Enable Do Not Disturb during study sessions.');
+  if (a.drowsyEvts > 0) ins.push('Drowsiness detected. Take a short break or do 5 min of stretching.');
+  if (a.deepBlocks === 0) ins.push('No deep work blocks found. Aim for 20+ min uninterrupted sessions.');
+  if (a.avgSw < 120) ins.push('Frequent context switching. Try to batch tasks and minimise distractions.');
+  if (a.prod > 70) ins.push('Great productivity! You are maintaining excellent study habits.');
+  if (ins.length === 0) ins.push('Session looks good. Keep tracking to identify your optimal study patterns.');
+  return ins;
+}
+
+/* ══ RENDER ══ */
+function render(rows) {
+  destroyCharts();
+  const a = analyse(rows);
+
+  /* Stats */
+  document.getElementById('stat-total').textContent      = fmtT(a.total);
+  document.getElementById('stat-studying').textContent   = fmtT(a.tot.studying);
+  document.getElementById('stat-distracted').textContent = fmtT(a.tot.distracted);
+  document.getElementById('stat-phone').textContent      = fmtT(a.tot.phone_use);
+  document.getElementById('stat-absent').textContent     = fmtT(a.tot.absent);
+  document.getElementById('stat-drowsy').textContent     = fmtT(a.tot.drowsy);
+
+  /* Conditions */
+  setCond('cs-focus', 'cv-focus', a.focus,      'focus',  v => v.toFixed(1)+'%');
+  setCond('cs-prod',  'cv-prod',  a.prod,        'prod',   v => v.toFixed(1)+'%');
+  setCond('cs-phone', 'cv-phone', a.phoneHz,     'phone',  v => v.toFixed(1)+'/hr');
+  setCond('cs-drowsy','cv-drowsy',a.drowsyEvts,  'drowsy', v => v.toString());
+  setCond('cs-switch','cv-switch',a.avgSw,       'switch', fmtT);
+  setCond('cs-deep',  'cv-deep',  a.deepBlocks,  'deep',   v => v.toString());
+
+  /* Alert banner */
+  if (a.focus < 50 || a.drowsyEvts > 0 || a.phoneHz > 15) {
+    const issues = [];
+    if (a.focus   < 50) issues.push('low focus');
+    if (a.drowsyEvts > 0) issues.push('drowsiness');
+    if (a.phoneHz > 15) issues.push('frequent phone use');
+    document.getElementById('alert-txt').textContent =
+      `This session shows ${issues.join(', ')} — may affect learning outcomes.`;
+    document.getElementById('alert-banner').classList.add('show');
+  } else {
+    document.getElementById('alert-banner').classList.remove('show');
+  }
+
+  /* Insights */
+  document.getElementById('insights-list').innerHTML =
+    insights(a).map(t => `<li>${t}</li>`).join('');
+
+  /* Session info */
+  if (rows.length > 1) {
+    const f = rows[0].timestamp, l = rows[rows.length-1].timestamp;
+    document.getElementById('session-info').textContent =
+      `${f.toLocaleString()}  →  ${l.toLocaleString()}  ·  ${a.changes} state changes`;
+  }
+
+  /* ── PIE CHART ── */
+  charts.pie = new Chart(document.getElementById('pie-chart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(a.tot).map(k => STATE_LABELS[k]),
+      datasets: [{
+        data: Object.values(a.tot),
+        backgroundColor: Object.keys(a.tot).map(k => STATE_COLORS[k] + 'bb'),
+        borderColor:     Object.keys(a.tot).map(k => STATE_COLORS[k]),
+        borderWidth: 1.5,
+        hoverOffset: 7,
+      }],
+    },
+    options: {
+      cutout: '68%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color:'#8080a0', padding:16, font:{size:11},
+                    usePointStyle:true, pointStyleWidth:9 },
+        },
+      },
+    },
+  });
+
+  /* ── LINE CHART ── */
+  const IDX = { studying:4, distracted:3, phone_use:2, absent:1, drowsy:0 };
+  charts.line = new Chart(document.getElementById('line-chart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: rows.map(r => r.timestamp.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})),
+      datasets: [{
+        data: rows.map(r => IDX[r.state] ?? 0),
+        stepped: true,
+        fill: true,
+        backgroundColor: 'rgba(0,212,255,0.07)',
+        borderColor: '#00d4ff',
+        borderWidth: 1.8,
+        pointRadius: 3,
+        pointBackgroundColor: rows.map(r => STATE_COLORS[r.state] || '#888'),
+        pointBorderWidth: 0,
+        tension: 0.1,
+      }],
+    },
+    options: {
+      plugins: { legend: { display:false } },
+      scales: {
+        y: {
+          min:0, max:4,
+          grid: { color:'rgba(255,255,255,0.05)' },
+          ticks: {
+            callback: v => ['Drowsy','Absent','Phone','Distracted','Studying'][v] ?? '',
+            font:{size:10}, color:'#666699',
+          },
+        },
+        x: {
+          grid: { color:'rgba(255,255,255,0.05)' },
+          ticks: { maxTicksLimit:8, font:{size:10}, color:'#666699' },
+        },
+      },
+    },
+  });
+
+  /* ── TIMELINE BARS ── */
+  const tlC = document.getElementById('tl-rows');
+  tlC.innerHTML = '';
+  Object.entries(a.tot).forEach(([state, dur]) => {
+    const pct = a.total > 0 ? (dur / a.total * 100).toFixed(1) : '0.0';
+    const col = STATE_COLORS[state];
+    tlC.innerHTML += `
+      <div class="tl-row">
+        <div class="tl-dot" style="background:${col};box-shadow:0 0 6px ${col}66"></div>
+        <div class="tl-name">${STATE_LABELS[state]}</div>
+        <div class="tl-bg"><div class="tl-bar" style="width:${pct}%;background:${col}"></div></div>
+        <div class="tl-pct" style="color:${col}">${pct}%</div>
+        <div class="tl-dur">${fmtT(dur)}</div>
+      </div>`;
+  });
+
+  /* ── BAR CHART — alerts per 5-min window ── */
+  const WIN = 300;
+  const alertSet = new Set(['distracted','phone_use','drowsy']);
+  const buckets = {};
+  const t0 = rows[0].timestamp.getTime() / 1000;
+  rows.forEach(r => {
+    const bk = Math.floor((r.timestamp.getTime()/1000 - t0) / WIN);
+    buckets[bk] = (buckets[bk] || 0) + (alertSet.has(r.state) ? 1 : 0);
+  });
+  const maxBk = Math.max(...Object.keys(buckets).map(Number), 0);
+  const bLabels = Array.from({length:maxBk+1}, (_,i) => `${i*5}–${(i+1)*5}m`);
+  const bData   = bLabels.map((_,i) => buckets[i] ?? 0);
+
+  charts.bar = new Chart(document.getElementById('bar-chart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: bLabels,
+      datasets: [{
+        label: 'Alerts',
+        data: bData,
+        backgroundColor: '#ff444455',
+        borderColor: '#ff6666',
+        borderWidth: 1,
+        borderRadius: 4,
+        borderSkipped: false,
+      }],
+    },
+    options: {
+      plugins: { legend: { display:false } },
+      scales: {
+        y: { beginAtZero:true, grid:{color:'rgba(255,255,255,0.05)'},
+             ticks:{stepSize:1,font:{size:10},color:'#666699'} },
+        x: { grid:{color:'rgba(255,255,255,0.05)'},
+             ticks:{font:{size:10},color:'#666699'} },
+      },
+    },
+  });
+
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('drop-zone').style.display = 'none';
+}
+
+/* ══════════════════════════════════════════
+   LIVE WATCH — File System Access API
+   User picks the file once; browser re-reads
+   it every 2s. No server required.
+══════════════════════════════════════════ */
+let fileHandle  = null;
+let liveTimer   = null;
+let lastSize    = -1;
+let lastChanged = null;
+
+async function startLiveWatch() {
+  if (!window.showOpenFilePicker) {
+    document.getElementById('live-note').textContent =
+      '⚠  Live watch requires Chrome or Edge (desktop)';
+    return;
+  }
+  try {
+    [fileHandle] = await window.showOpenFilePicker({
+      types: [{ description:'CSV', accept:{'text/csv':['.csv']} }],
+      multiple: false,
+    });
+  } catch(e) {
+    if (e.name !== 'AbortError')
+      document.getElementById('live-note').textContent = '⚠  ' + e.message;
+    return;
+  }
+
+  // UI: switch to LIVE mode
+  document.getElementById('live-btn').style.display  = 'none';
+  document.getElementById('stop-btn').style.display  = 'inline-flex';
+  document.getElementById('live-note').textContent   = '';
+  document.getElementById('live-panel').classList.add('show');
+  setStatusBadge('live','LIVE');
+
+  // First read immediately, then poll
+  await doRead();
+  liveTimer = setInterval(doRead, 2000);
+}
+
+let manualLastRows = -1;
+async function doRead() {
+  if (!fileHandle) return;
+  try {
+    const file = await fileHandle.getFile();
+    lastChanged = new Date();
+    const text  = await file.text();
+    const rows  = parseCSV(text);
+    if (rows.length > 0) {
+      updateLivePanel(rows);           // always update live panel
+      if (rows.length !== manualLastRows) {
+        manualLastRows = rows.length;
+        render(rows);                  // rebuild charts only on new rows
+      }
+    }
+    tickNavStatus();
+  } catch(e) {
+    document.getElementById('live-note').textContent = '⚠  Read error: ' + e.message;
+  }
+}
+
+function updateLivePanel(rows) {
+  // Session stats from CSV (row count, elapsed time)
+  document.getElementById('lp-rows').textContent = rows.length;
+  const elapsed = (rows[rows.length-1].timestamp - rows[0].timestamp) / 1000;
+  document.getElementById('lp-dur').textContent  = fmtT(elapsed);
+}
+
+function updateLivePanelCurrent(live) {
+  // True current state from /api/current — runs every 500ms
+  const col  = STATE_COLORS[live.state] || '#e4e4f0';
+  const stEl = document.getElementById('lp-state');
+  stEl.textContent = STATE_LABELS[live.state] || live.state;
+  stEl.style.color = col;
+  document.getElementById('live-panel').style.setProperty('--lp-col', col);
+  document.getElementById('lp-ear').textContent = (live.ear != null) ? live.ear.toFixed(3) : '—';
+  document.getElementById('lp-yaw').textContent = (live.yaw != null) ? live.yaw.toFixed(1) + '°' : '—';
+}
+
+function tickNavStatus() {
+  if (!lastChanged) return;
+  const sec = Math.round((new Date() - lastChanged) / 1000);
+  const txt = sec < 3 ? 'Updated just now' : `Updated ${sec}s ago`;
+  document.getElementById('status-detail').textContent = txt;
+  document.getElementById('nav-status').textContent    = txt;
+}
+
+function stopLiveWatch() {
+  if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  fileHandle = null; lastSize = -1; lastChanged = null;
+  document.getElementById('live-btn').style.display  = 'inline-flex';
+  document.getElementById('stop-btn').style.display  = 'none';
+  document.getElementById('live-note').textContent   = '';
+  document.getElementById('nav-status').textContent  = '';
+  document.getElementById('status-detail').textContent = '';
+  // If auto-connect is still active, restore its badge; otherwise show PAUSED
+  if (autoConnected) {
+    setStatusBadge('live', 'LIVE');
+  } else {
+    document.getElementById('live-panel').classList.remove('show');
+    setStatusBadge('paused', 'PAUSED');
+  }
+}
+
+/* ══ STATUS BADGE ══ */
+function setStatusBadge(cls, txt) {
+  const el  = document.getElementById('status-badge');
+  el.className = 'sbadge ' + cls;
+  el.querySelector('.sdot').className = 'sdot' + (cls==='live' ? ' pulse' : '');
+  document.getElementById('status-text').textContent = txt;
+}
+
+/* ══ FILE UPLOAD ══ */
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const rows = parseCSV(e.target.result);
+      if (!rows.length) throw new Error('No valid rows found');
+      render(rows);
+      setStatusBadge('file','FILE');
+    } catch(err) { alert('Could not parse CSV: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('file-input').addEventListener('change', e => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+});
+
+/* Drag & drop */
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => {
+  e.preventDefault();
+  dz.style.borderColor = 'var(--c1)';
+  dz.style.background  = 'rgba(0,212,255,0.05)';
+});
+dz.addEventListener('dragleave', () => {
+  dz.style.borderColor = '';
+  dz.style.background  = '';
+});
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.style.borderColor = dz.style.background = '';
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+
+/* ══ NAV TICKER (5s) ══ */
+setInterval(() => { if (liveTimer || autoConnected) tickNavStatus(); }, 5000);
+
+/* ══════════════════════════════════════════
+   AUTO-CONNECT — polls server.py every 1 s
+   No external packages needed.
+   Run:  python server.py
+   Then open: http://localhost:8000/dashboard
+══════════════════════════════════════════ */
+const API_URL     = 'http://localhost:8000/api/session';
+const CURRENT_URL = 'http://localhost:8000/api/current';
+let autoConnected = false;
+let autoLastRows  = -1;   // only rebuild charts when row count increases
+
+function setAutoStatus(state, msg) {
+  document.getElementById('auto-dot').className    = 'auto-dot ' + state;
+  document.getElementById('auto-label').textContent = msg;
+}
+
+async function autoPoll() {
+  if (liveTimer) return;   // manual live-watch takes priority
+  try {
+    const ctrl = new AbortController();
+    const tid  = setTimeout(() => ctrl.abort(), 1800);
+    const res  = await fetch(API_URL, { cache: 'no-cache', signal: ctrl.signal });
+    clearTimeout(tid);
+
+    if (res.status === 404) {
+      // Server running but CSV not ready yet
+      setAutoStatus('searching', 'Server connected — waiting for detector…');
+      if (!autoConnected) return;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const text = await res.text();
+    const rows = parseCSV(text);
+
+    if (!autoConnected) {
+      autoConnected = true;
+      setAutoStatus('connected', 'Live · detector connected');
+      setStatusBadge('live', 'LIVE');
+      document.getElementById('live-panel').classList.add('show');
+      document.getElementById('drop-zone').style.display = 'none';
+      document.getElementById('session-info').textContent =
+        'Auto-connected to Python detector';
+    }
+
+    if (rows.length > 0) {
+      // Session stats from CSV (row count + elapsed time)
+      updateLivePanel(rows);
+      lastChanged = new Date();
+      tickNavStatus();
+
+      // Only rebuild charts when NEW rows are added — prevents constant flickering
+      if (rows.length !== autoLastRows) {
+        autoLastRows = rows.length;
+        render(rows);
+      }
+    }
+  } catch(e) {
+    if (autoConnected) {
+      autoConnected = false;
+      autoLastRows  = -1;
+      setAutoStatus('disconnected', 'Server stopped — run the detector again');
+      if (!liveTimer) setStatusBadge('paused', 'PAUSED');
+    } else {
+      setAutoStatus('disconnected', 'Run: python smart_desk_detector_fixed.py');
+    }
+  }
+}
+
+autoPoll();
+setInterval(autoPoll, 1000);
+
+/* ── /api/current — polls true live state every 500ms ── */
+async function pollCurrent() {
+  if (!autoConnected) return;
+  try {
+    const res  = await fetch(CURRENT_URL, { cache: 'no-cache' });
+    if (!res.ok) return;
+    const live = await res.json();
+    updateLivePanelCurrent(live);
+  } catch(_) {}
+}
+setInterval(pollCurrent, 500);
+
+/* ══ CHECK BROWSER SUPPORT ══ */
+if (!window.showOpenFilePicker) {
+  document.getElementById('live-btn').disabled   = true;
+  document.getElementById('live-note').textContent =
+    'Live watch requires Chrome or Edge (desktop)';
+}
+
+/* ══ DEMO DATA — shown only when not auto-connected ══ */
+const DEMO = [
+  {timestamp:new Date('2025-01-01T09:00:00'),state:'studying',   duration:1200,ear:0.31,yaw:2.1},
+  {timestamp:new Date('2025-01-01T09:20:00'),state:'distracted', duration:180, ear:0.30,yaw:36.2},
+  {timestamp:new Date('2025-01-01T09:23:00'),state:'studying',   duration:900, ear:0.32,yaw:1.9},
+  {timestamp:new Date('2025-01-01T09:38:00'),state:'phone_use',  duration:45,  ear:0.29,yaw:11.0},
+  {timestamp:new Date('2025-01-01T09:38:45'),state:'studying',   duration:600, ear:0.31,yaw:3.1},
+  {timestamp:new Date('2025-01-01T09:48:45'),state:'drowsy',     duration:120, ear:0.18,yaw:0.8},
+  {timestamp:new Date('2025-01-01T09:50:45'),state:'studying',   duration:1800,ear:0.33,yaw:2.4},
+];
+
+// Show demo after 1.8 s only if auto-connect hasn't succeeded yet
+setTimeout(() => {
+  if (!autoConnected && !liveTimer) {
+    document.getElementById('session-info').textContent =
+      'Demo data — run "python smart_desk_detector_fixed.py" then open http://localhost:8000/dashboard';
+    setStatusBadge('demo','DEMO');
+    render(DEMO);
+  }
+}, 1800);
+</script>
+</body>
+</html>
